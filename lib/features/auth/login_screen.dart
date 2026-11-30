@@ -325,20 +325,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   iconWidget: const _GoogleG(),
                   onTap: () => _socialLogin('google'),
                 ),
-                const SizedBox(height: 10),
-                _SocialButton(
-                  label: 'Continue with Apple',
-                  iconWidget:
-                      const Icon(Icons.apple, size: 22, color: Colors.black),
-                  onTap: () => _socialLogin('apple'),
-                ),
-                const SizedBox(height: 10),
-                _SocialButton(
-                  label: 'Continue with Facebook',
-                  iconWidget: const Icon(Icons.facebook,
-                      size: 22, color: Color(0xFF1877F2)),
-                  onTap: () => _socialLogin('facebook'),
-                ),
+                // const SizedBox(height: 10),
+                // _SocialButton(
+                //   label: 'Continue with Apple',
+                //   iconWidget:
+                //       const Icon(Icons.apple, size: 22, color: Colors.black),
+                //   onTap: () => _socialLogin('apple'),
+                // ),
+                // const SizedBox(height: 10),
+                // _SocialButton(
+                //   label: 'Continue with Facebook',
+                //   iconWidget: const Icon(Icons.facebook,
+                //       size: 22, color: Color(0xFF1877F2)),
+                //   onTap: () => _socialLogin('facebook'),
+                // ),
 
                 const SizedBox(height: 32),
 
