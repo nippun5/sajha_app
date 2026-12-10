@@ -28,25 +28,39 @@ dependencies:
   share_plus: 10.1.2
   flutter_map: 7.0.2
   latlong2: 0.9.1
-  http: 1.2.2
+  http: ^1.6.0
   intl: ^0.20.2
+  flutter_secure_storage: ^10.3.4
+  google_sign_in: ^7.1.1
+  sign_in_with_apple: ^7.0.1
+  flutter_facebook_auth: ^7.1.6
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
   flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.1
+
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  image_path: assets/branding/sajha_launcher.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: assets/branding/sajha_adaptive_foreground.png
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/branding/
 
 flutter_native_splash:
-  color: "#FFFFFF"                    
-  image: assets/images/logo.png         
-  fullscreen: true
-
+  color: "#FFFFFF"
+  image: assets/branding/sajha_splash.png
+  android: true
+  ios: true
   android_12:
     color: "#FFFFFF"
-    image: assets/images/logo.png
+    image: assets/branding/sajha_android12_splash.png

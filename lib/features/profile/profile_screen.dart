@@ -1,3 +1,4 @@
+import 'linked_accounts_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,8 @@ import 'data/profile_demo_store.dart';
 import 'my_listings_screen.dart';
 import 'profile_widgets.dart';
 import 'saved_listings_screen.dart';
+
+import '../../core/auth/backend_auth.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -200,13 +203,19 @@ class ProfileScreen extends StatelessWidget {
               subtitle: 'Contact choices, profile and security',
               onTap: () => _open(context, const AccountSettingsScreen()),
             ),
+            if (signedIn)
+              _ProfileLink(
+                icon: Icons.verified_user_outlined,
+                title: 'Connected accounts & security',
+                subtitle: 'Google, Apple, Facebook, and sign out everywhere',
+                onTap: () => _open(context, const LinkedAccountsScreen()),
+              ),
             const SizedBox(height: 12),
             if (signedIn)
               OutlinedButton.icon(
-                onPressed: () {
-                  // Future: revoke refresh token through backend first.
-                  auth.clearLocalSession();
-                  context.go(AppConstants.loginRoute);
+                onPressed: () async {
+                  await BackendAuth.instance.signOut();
+                  if (context.mounted) context.go(AppConstants.loginRoute);
                 },
                 icon: const Icon(Icons.logout),
                 label: const Text('Sign Out'),
