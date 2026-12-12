@@ -253,7 +253,7 @@ class LiveListingDetailScreen extends StatelessWidget {
                   label: const Text('SMS'))),
           const SizedBox(width: 12),
           Expanded(
-              child: FilledButton.icon(
+              child: OutlinedButton.icon(
                   onPressed: () =>
                       MarketplaceActions.contact(context, item, sms: false),
                   icon: const Icon(Icons.call_outlined),

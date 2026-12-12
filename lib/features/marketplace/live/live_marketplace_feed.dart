@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../data/marketplace_mock_store.dart';
 import '../widgets/marketplace_actions.dart';
 import 'live_marketplace_api.dart';
+import 'package:sajha_app/features/marketplace/widgets/sajha_detail_sections.dart';
 
 String serverKind(MarketKind kind) => switch (kind) {
       MarketKind.buySell => 'product',
@@ -461,136 +462,256 @@ class _LivePreview extends StatelessWidget {
 
 /// Same visual hierarchy/contact actions as Phase 1 demo details, but live data.
 class LiveListingDetailScreen extends StatelessWidget {
-  const LiveListingDetailScreen(
-      {super.key,
-      required this.listing,
-      this.saved = false,
-      this.onToggleSave});
+  const LiveListingDetailScreen({
+    super.key,
+    required this.listing,
+    this.saved = false,
+    this.onToggleSave,
+  });
+
   final LiveListing listing;
   final bool saved;
   final VoidCallback? onToggleSave;
+
+
+static String _readableKey(Object key) {
+  final raw = key.toString()
+      .replaceAllMapped(
+        RegExp(r'([a-z0-9])([A-Z])'),
+        (match) => '${match.group(1)} ${match.group(2)}',
+      )
+      .replaceAll(RegExp(r'[_-]+'), ' ')
+      .trim();
+
+  if (raw.isEmpty) return 'Detail';
+
+  return raw[0].toUpperCase() + raw.substring(1);
+}
+
+
+  static String _readableValue(Object? value) {
+    if (value == null) return '';
+    if (value is bool) return value ? 'Yes' : 'No';
+    if (value is Iterable) {
+      return value.map(_readableValue).where((v) => v.isNotEmpty).join(', ');
+    }
+    if (value is Map) {
+      // Unstructured nested JSON is not a readable table value.
+      return '';
+    }
+    final output = value.toString().trim();
+    if (output.toLowerCase() == 'null') return '';
+    return output;
+  }
+
+  bool get _isRemote {
+    final value = listing.details['isRemote'] ?? listing.details['is_remote'];
+    return value == true ||
+        value?.toString().toLowerCase() == 'true' ||
+        listing.location.trim().toLowerCase() == 'remote';
+  }
+
+  String get _detailTitle {
+    final kind = listing.marketKind.label.toLowerCase();
+    if (kind.contains('room') || kind.contains('rent'))
+      return 'Room information';
+    if (kind.contains('job') || kind.contains('work')) return 'Job information';
+    return 'Product information';
+  }
+
+  List<SajhaDetailField> get _detailFields {
+    final fields = <SajhaDetailField>[];
+    final category = listing.category.trim();
+    if (category.isNotEmpty) fields.add(SajhaDetailField('Category', category));
+    for (final entry in listing.details.entries) {
+      final label = _readableKey(entry.key);
+      if (label.toLowerCase() == 'category') continue;
+      final value = _readableValue(entry.value);
+      if (value.isNotEmpty) fields.add(SajhaDetailField(label, value));
+    }
+    return fields;
+  }
+
+  Widget _morePhotos() {
+    if (listing.mediaUrls.length < 2) return const SizedBox.shrink();
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: Color(0xFFE4E7EC)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(children: [
+              Icon(Icons.photo_library_outlined,
+                  size: 20, color: AppColors.primary),
+              SizedBox(width: 8),
+              Text('More photos',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 110,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: listing.mediaUrls.length - 1,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, i) {
+                  final path = listing.mediaUrls[i + 1];
+                  final url = path.startsWith('/api/v1/')
+                      ? BackendConfig.resolve(path).toString()
+                      : path;
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: SizedBox(
+                      width: 124,
+                      child: Image.network(
+                        url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Center(
+                          child: Icon(Icons.broken_image_outlined),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = listing.toMarketItem();
+    final fields = _detailFields;
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text(listing.marketKind.label), actions: [
-        if (onToggleSave != null)
-          IconButton(
+      appBar: AppBar(
+        title: Text(listing.marketKind.label),
+        actions: [
+          if (onToggleSave != null)
+            IconButton(
               tooltip: 'Save listing',
               onPressed: onToggleSave,
-              icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border)),
-        IconButton(
+              icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
+            ),
+          IconButton(
             tooltip: 'Share listing',
             icon: const Icon(Icons.share_outlined),
-            onPressed: () => MarketplaceActions.share(context, item)),
-      ]),
+            onPressed: () => MarketplaceActions.share(context, item),
+          ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-              child: Row(children: [
-                Expanded(
-                    child: OutlinedButton.icon(
-                        onPressed: () => MarketplaceActions.contact(
-                            context, item,
-                            sms: true),
-                        icon: const Icon(Icons.sms_outlined),
-                        label: const Text('SMS'))),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: FilledButton.icon(
-                        onPressed: () => MarketplaceActions.contact(
-                            context, item,
-                            sms: false),
-                        icon: const Icon(Icons.call_outlined),
-                        label: const Text('Call'))),
-              ]))),
-      body: ListView(children: [
-        SizedBox(
-            height: 255,
-            width: double.infinity,
-            child: _LivePreview(item: listing)),
-        Padding(
-            padding: const EdgeInsets.all(18),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(listing.title,
-                  style: const TextStyle(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      MarketplaceActions.contact(context, item, sms: true),
+                  icon: const Icon(Icons.sms_outlined),
+                  label: const Text('SMS'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () =>
+                      MarketplaceActions.contact(context, item, sms: false),
+                  icon: const Icon(Icons.call_outlined),
+                  label: const Text('Call'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: 255,
+                      child: _LivePreview(item: listing),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    listing.title,
+                    style: const TextStyle(
                       fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary)),
-              const SizedBox(height: 8),
-              Text(listing.priceLabel,
-                  style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    listing.priceLabel,
+                    style: const TextStyle(
                       fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.coral)),
-              const SizedBox(height: 10),
-              Wrap(spacing: 8, children: [
-                Chip(label: Text(listing.category)),
-                Chip(label: Text(listing.location))
-              ]),
-              const SizedBox(height: 20),
-              const Text('Description',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(listing.description),
-              if (listing.details.isNotEmpty) ...[
-                const SizedBox(height: 22),
-                const Text('Details',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                ...listing.details.entries.map((e) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: Row(children: [
-                        Expanded(
-                            child: Text(e.key,
-                                style: const TextStyle(
-                                    color: AppColors.textSecondary))),
-                        Expanded(
-                            child:
-                                Text('${e.value}', textAlign: TextAlign.end)),
-                      ]),
-                    )),
-              ],
-              const SizedBox(height: 22),
-              const Text('Contact',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 6),
-              Text(listing.ownerName),
-              Text(listing.contactPhone),
-              if (listing.mediaUrls.length > 1) ...[
-                const SizedBox(height: 22),
-                const Text('More photos',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                SizedBox(
-                    height: 100,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: listing.mediaUrls.length - 1,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final path = listing.mediaUrls[i + 1];
-                        final url = path.startsWith('/api/v1/')
-                            ? BackendConfig.resolve(path).toString()
-                            : path;
-                        return SizedBox(
-                            width: 110,
-                            child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.network(url,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
-                                        Icons.broken_image_outlined))));
-                      },
-                    )),
-              ],
-            ])),
-      ]),
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.coral,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  if (fields.isNotEmpty) ...[
+                    SajhaDetailsTable(
+                      title: _detailTitle,
+                      icon:
+                          listing.marketKind.label.toLowerCase().contains('job')
+                              ? Icons.work_outline
+                              : listing.marketKind.label
+                                      .toLowerCase()
+                                      .contains('room')
+                                  ? Icons.home_work_outlined
+                                  : Icons.inventory_2_outlined,
+                      fields: fields,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  SajhaDescriptionCard(description: listing.description),
+                  const SizedBox(height: 14),
+                  SajhaLocationCard(
+                      location: listing.location, remote: _isRemote),
+                  const SizedBox(height: 14),
+                  SajhaDetailsTable(
+                    title: 'Contact',
+                    icon: Icons.person_outline,
+                    fields: [
+                      SajhaDetailField('Posted by', listing.ownerName),
+                      SajhaDetailField('Phone', listing.contactPhone),
+                    ],
+                  ),
+                  if (listing.mediaUrls.length > 1) ...[
+                    const SizedBox(height: 14),
+                    _morePhotos(),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

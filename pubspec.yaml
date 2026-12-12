@@ -23,12 +23,12 @@ dependencies:
   # "Posted X ago" helper
   timeago: ^3.6.1
   flutter_native_splash: ^2.4.0
-  url_launcher: ^6.3.1
+  url_launcher: ^6.3.2
   image_picker: ^1.1.2
   share_plus: 10.1.2
   flutter_map: 7.0.2
   latlong2: 0.9.1
-  http: ^1.6.0
+  http: ^1.7.0
   intl: ^0.20.2
   flutter_secure_storage: ^10.3.4
   google_sign_in: ^7.1.1
